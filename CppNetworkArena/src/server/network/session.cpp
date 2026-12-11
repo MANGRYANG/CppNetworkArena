@@ -305,12 +305,14 @@ namespace cna::server
     bool Session::DispatchMessage(const cna::network::MessageHeader& header, std::span<const std::byte> payload)
     {
         // 수신된 메시지의 메타데이터 로깅
+#ifndef NDEBUG
         std::cout
             << "[Session] Message received from " << remoteEndpoint_
             << ": type=" << cna::network::MessageTypeValue(header.type)
             << ", size=" << header.size
             << ", payload=" << payload.size()
             << '\n';
+#endif
 
         // 메시지 타입에 따라 전용 핸들러 함수 호출
         switch (header.type)

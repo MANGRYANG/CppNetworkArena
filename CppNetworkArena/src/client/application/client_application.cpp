@@ -1327,12 +1327,14 @@ namespace cna::client
         // 최신 월드 상태를 기준으로 플레이어 렌더 엔트리 목록 갱신
         SynchronizePlayerRenderObjects(*worldState);
 
+#ifndef NDEBUG
         std::cout
             << "[GameClient] WorldStateSnapshot received"
             << ": serverTick=" << worldState->serverTick
             << ", roomId=" << worldState->roomId
             << ", playerCount=" << worldState->players.size()
             << '\n';
+#endif
     }
 
     void ClientApplication::HandleWindowResized(std::uint32_t clientWidth, std::uint32_t clientHeight) noexcept
