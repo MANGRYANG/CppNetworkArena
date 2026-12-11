@@ -243,3 +243,23 @@ target_link_libraries(GameClient
 
 # Visual Studio에서 GameClient 타깃이 Apps 폴더 아래에 표시되도록 설정
 set_target_properties(GameClient PROPERTIES FOLDER "Apps")
+
+# 윈도우 환경에서 빌드하는 경우
+if(WIN32)
+    # 리소스 컴파일러(.rc) 사용 활성화
+    enable_language(RC)
+    
+    # GameClient / GameServer에 대해 리소스 설정 적용
+    foreach(target IN ITEMS GameClient GameServer)
+        # 타겟에 아이콘 리소스(.rc) 파일 추가
+        target_sources(${target} PRIVATE "icons/${target}.rc")
+        # .rc 파일 내 리소스 탐색용 포함 경로 추가
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/icons")
+
+        # .ico 파일 변경 시 .rc 파일을 다시 컴파일하도록 빌드 의존성 추가
+        set_source_files_properties("icons/${target}.rc" PROPERTIES
+            # 의존 대상 .ico 파일 경로 지정
+            OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${target}.ico"
+        )
+    endforeach()
+endif()

@@ -48,6 +48,10 @@ namespace cna::client
             wc.hbrBackground = nullptr;
             // 윈도우 클래스명 등록
             wc.lpszClassName = WindowClassName;
+            // 큰 아이콘 설정(작업 표시줄 및 Alt+Tab)
+            wc.hIcon = LoadIconW(hInstance_, MAKEINTRESOURCEW(101));
+            // 작은 아이콘 설정(윈도우 제목 표시줄)
+            wc.hIconSm = static_cast<HICON>(LoadImageW(hInstance_, MAKEINTRESOURCEW(101), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED));
 
             // 윈도우 클래스 등록에 실패한 경우
             if (!RegisterClassExW(&wc))
