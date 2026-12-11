@@ -508,9 +508,6 @@ namespace cna::server
         {
             WriteNext();
         }
-
-        // 모든 송신이 완료된 경우 바이트 수도 빈 상태로 설정
-        pendingSendBytes_ = 0;
     }
 
     void Session::Close()
