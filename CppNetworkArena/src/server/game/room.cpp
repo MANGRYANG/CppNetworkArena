@@ -183,6 +183,12 @@ namespace
 
         const float b = 2.0f * (relativeStartX * relativeVelocityX + relativeStartY * relativeVelocityY);
 
+        // 현재 등속 구간에서 두 플레이어 사이의 거리가 줄어들지 않는 경우
+        if (b >= 0.0f)
+        {
+            return std::nullopt;
+        }
+
         // 상대 이동 선분과 충돌 원 사이의 교차 여부를 판단하기 위한 판별식
         const float discriminant = b * b - 4.0f * a * c;
 
