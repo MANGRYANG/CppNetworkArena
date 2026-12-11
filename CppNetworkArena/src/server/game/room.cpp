@@ -118,36 +118,43 @@ namespace
         return normalizedInput;
     }
 
-    // 한 Tick 내에서 두 플레이어의 Dash 경계를 수집하는 함수
-    std::vector<float> CollectPlayerMovementBoundaries(const cna::server::PlayerState& firstPlayerState, const cna::server::PlayerState& secondPlayerState, const float deltaSeconds)
+    struct MovementBoundaries
     {
-        std::vector<float> movementBoundaries;
+        std::array<float, 4> times{};
+        std::size_t count = 0;
+    };
+
+    // 한 Tick 내에서 두 플레이어의 Dash 경계를 수집하는 함수
+    MovementBoundaries CollectPlayerMovementBoundaries(const cna::server::PlayerState& firstPlayerState, const cna::server::PlayerState& secondPlayerState, const float deltaSeconds)
+    {
+        MovementBoundaries boundaries{};
 
         // Tick 시작 시점
-        movementBoundaries.push_back(0.0f);
+        boundaries.times[boundaries.count++] = 0.0f;
 
         // 첫 번째 플레이어의 Dash가 현재 Tick 내부에서 종료되는 경우
         if (firstPlayerState.dashRemainingSeconds > 0.0f && firstPlayerState.dashRemainingSeconds < deltaSeconds)
         {
-            movementBoundaries.push_back(firstPlayerState.dashRemainingSeconds);
+            boundaries.times[boundaries.count++] = firstPlayerState.dashRemainingSeconds;
         }
 
         // 두 번째 플레이어의 Dash가 현재 Tick 내부에서 종료되는 경우
         if (secondPlayerState.dashRemainingSeconds > 0.0f && secondPlayerState.dashRemainingSeconds < deltaSeconds)
         {
-            movementBoundaries.push_back(secondPlayerState.dashRemainingSeconds);
+            // 두 플레이어의 Dash 종료 시점이 일치하지 않는 경우에만 추가
+            if (firstPlayerState.dashRemainingSeconds != secondPlayerState.dashRemainingSeconds)
+            {
+                boundaries.times[boundaries.count++] = secondPlayerState.dashRemainingSeconds;
+            }
         }
 
         // Tick 종료 시점
-        movementBoundaries.push_back(deltaSeconds);
+        boundaries.times[boundaries.count++] = deltaSeconds;
 
         // 시간 순서대로 정렬
-        std::sort(movementBoundaries.begin(), movementBoundaries.end());
+        std::sort(boundaries.times.begin(), boundaries.times.begin() + boundaries.count);
 
-        // 두 플레이어의 Dash 종료 시점이 동일한 경우 중복 경계 제거
-        movementBoundaries.erase(std::unique(movementBoundaries.begin(), movementBoundaries.end()), movementBoundaries.end());
-
-        return movementBoundaries;
+        return boundaries;
     }
 
     // 특정 시간 동안 두 플레이어가 충돌하는 가장 빠른 시각을 계산하는 함수
@@ -214,7 +221,7 @@ namespace
     std::optional<float> FindPlayerCollisionTimeDuringTick(const cna::server::PlayerState& firstPlayerState, const cna::server::PlayerState& secondPlayerState, const float deltaSeconds)
     {
         // 한 Tick 내의 두 플레이어의 Dash 경계 수집
-        std::vector<float> movementBoundaries = CollectPlayerMovementBoundaries(firstPlayerState, secondPlayerState, deltaSeconds);
+        const MovementBoundaries boundaries = CollectPlayerMovementBoundaries(firstPlayerState, secondPlayerState, deltaSeconds);
 
         // Tick 시작 시점에서의 첫 번째 플레이어 위치
         float firstStartX = firstPlayerState.positionX;
@@ -225,10 +232,10 @@ namespace
         float secondStartY = secondPlayerState.positionY;
 
         // Dash 경계로 구분한 모든 구간 순회
-        for (std::size_t i = 0; i + 1 < movementBoundaries.size(); ++i)
+        for (std::size_t i = 0; i + 1 < boundaries.count; ++i)
         {
-            const float segmentStartTime = movementBoundaries[i];
-            const float segmentEndTime = movementBoundaries[i + 1];
+            const float segmentStartTime = boundaries.times[i];
+            const float segmentEndTime = boundaries.times[i + 1];
 
             const float segmentDeltaSeconds = segmentEndTime - segmentStartTime;
 
