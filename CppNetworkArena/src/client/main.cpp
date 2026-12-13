@@ -84,7 +84,8 @@ namespace
     }
 }
 
-int main(void)
+// COM 초기화, 게임 실행 및 오류 처리를 수행하는 공통 함수
+static int RunClientProcess()
 {
 #ifdef NDEBUG
     // 클라이언트 오류 로그 수집 시작
@@ -136,4 +137,16 @@ int main(void)
 
     // 운영체제에 프로세스 종료 코드 반환
     return (exitCode == ClientExitCode::Success) ? 0 : 1;
+}
+
+// 콘솔 서브시스템 진입점
+int main(void)
+{
+    return RunClientProcess();
+}
+
+// Windows GUI 서브시스템 진입점
+int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nShowCmd)
+{
+    return RunClientProcess();
 }

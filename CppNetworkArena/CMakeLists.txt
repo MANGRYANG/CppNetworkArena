@@ -245,7 +245,8 @@ target_link_libraries(GameClient
 )
 
 # Visual Studio에서 GameClient 타깃이 Apps 폴더 아래에 표시되도록 설정
-set_target_properties(GameClient PROPERTIES FOLDER "Apps")
+# Release 빌드에서는 Windows GUI 애플리케이션으로 설정
+set_target_properties(GameClient PROPERTIES FOLDER "Apps" WIN32_EXECUTABLE "$<CONFIG:Release>")
 
 # 윈도우 환경에서 빌드하는 경우
 if(WIN32)
