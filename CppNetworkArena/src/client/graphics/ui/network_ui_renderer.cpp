@@ -188,8 +188,17 @@ namespace cna::client
             ImGuiCond_FirstUseEver
         );
 
-        // Dear ImGui 렌더링 확인을 위한 UI 윈도우 출력
-        ImGui::Begin("Network Monitor");
+#ifdef NDEBUG
+        // 처음 표시할 때만 Network Monitor를 접힌 상태로 설정
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+#endif
+
+        // 창이 접혀 있거나 화면에서 완전히 벗어난 경우 본문 출력 생략
+        if (!ImGui::Begin("Network Monitor"))
+        {
+            ImGui::End();
+            return;
+        };
 
         // 현재 서버 연결 상태 출력
         ImGui::Text("Connection: %s", data.connectionState);
