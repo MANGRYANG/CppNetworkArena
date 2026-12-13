@@ -113,12 +113,12 @@ namespace cna::client
         Shutdown();
     }
 
-    int ClientApplication::Run()
+    ClientExitCode ClientApplication::Run()
     {
         // 애플리케이션이 이미 실행 중이거나 Win32 윈도우가 이미 생성되어 있는 경우
         if (running_ || window_.IsCreated())
         {
-            return 1;
+            return ClientExitCode::InitializationFailed;
         }
 
         // DirectX Swap Chain이 사용할 Win32 윈도우 생성
@@ -127,7 +127,7 @@ namespace cna::client
             // Win32 윈도우 생성 실패 메시지 출력
             std::cerr << "[GameClient] Failed to create Win32 window" << '\n';
 
-            return 1;
+            return ClientExitCode::WindowCreationFailed;
         }
 
         // 실행 파일을 기준으로 정점 셰이더 경로 계산
@@ -142,7 +142,7 @@ namespace cna::client
 
             Shutdown();
 
-            return 1;
+            return ClientExitCode::GraphicsInitializationFailed;
         }
 
         // 렌더러에 전달할 윈도우 정보와 셰이더 경로 구성
@@ -164,7 +164,7 @@ namespace cna::client
             // 애플리케이션 종료
             Shutdown();
 
-            return 1;
+            return ClientExitCode::GraphicsInitializationFailed;
         }
 
         // DirectX 11 스왑 체인을 기반으로 게임 HUD 렌더러 초기화
@@ -174,7 +174,7 @@ namespace cna::client
 
             Shutdown();
 
-            return 1;
+            return ClientExitCode::UiInitializationFailed;
         }
 
         // Win32 및 DirectX 11 자원을 기반으로 네트워크 UI 렌더러 초기화
@@ -184,7 +184,7 @@ namespace cna::client
 
             Shutdown();
 
-            return 1;
+            return ClientExitCode::UiInitializationFailed;
         }
 
         // Win32 메시지를 네트워크 UI 렌더러에 전달하는 콜백 등록
@@ -201,7 +201,7 @@ namespace cna::client
         {
             Shutdown();
 
-            return 1;
+            return ClientExitCode::ResourceLoadingFailed;
         }
 
         // Win32 윈도우를 화면에 표시 
@@ -217,7 +217,7 @@ namespace cna::client
         );
 
         running_ = true;
-        exitCode_ = 0;
+        exitCode_ = ClientExitCode::Success;
 
         std::cout << "CppNetworkArena GameClient starting..." << '\n';
 
@@ -227,7 +227,7 @@ namespace cna::client
             // 서버에 연결하지 못한 경우 실패 메시지 출력
             std::cerr << "[NetworkClient] Connection request was rejected." << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::ConnectionFailed);
         }
 
         // 애플리케이션 실행 루프 시작
@@ -817,7 +817,7 @@ namespace cna::client
                 << "[GameClient] Cannot find render object mesh"
                 << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -835,7 +835,7 @@ namespace cna::client
                     << "[GameClient] Cannot find render object Base Color texture"
                     << '\n';
 
-                RequestExit(1);
+                RequestExit(ClientExitCode::RenderingFailed);
 
                 return false;
             }
@@ -854,7 +854,7 @@ namespace cna::client
                     << "[GameClient] Cannot find render object Normal texture"
                     << '\n';
 
-                RequestExit(1);
+                RequestExit(ClientExitCode::RenderingFailed);
 
                 return false;
             }
@@ -867,7 +867,7 @@ namespace cna::client
                 << "[GameClient] Failed to draw render object"
                 << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -882,7 +882,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to begin waiting HUD frame" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -903,7 +903,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to render waiting HUD" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -945,7 +945,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to begin game HUD frame" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1011,7 +1011,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to render game HUD" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1044,7 +1044,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to begin game result HUD frame" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1076,7 +1076,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to render game result HUD" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1179,8 +1179,14 @@ namespace cna::client
         ioContext_.stop();
     }
 
-    void ClientApplication::RequestExit(const int exitCode) noexcept
+    void ClientApplication::RequestExit(const ClientExitCode exitCode) noexcept
     {
+        // 이미 종료가 요청된 경우 최초 종료 코드 유지
+        if (!running_)
+        {
+            return;
+        }
+
         // 종료 코드 설정
         exitCode_ = exitCode;
 
@@ -1214,6 +1220,8 @@ namespace cna::client
             << "[NetworkClient] Connection failed: "
             << error.message()
             << '\n';
+
+        RequestExit(ClientExitCode::ConnectionFailed);
     }
 
     void ClientApplication::HandleDisconnected(const boost::system::error_code& error)
@@ -1236,10 +1244,15 @@ namespace cna::client
         }
 
         // 오류가 발생하여 종료된 경우
-        std::cerr
-            << "[NetworkClient] Connection terminated: "
-            << error.message()
-            << '\n';
+        else
+        {
+            std::cerr
+                << "[NetworkClient] Connection terminated: "
+                << error.message()
+                << '\n';
+        }
+        
+        RequestExit(ClientExitCode::ConnectionLost);
     }
 
     void ClientApplication::HandlePlayerIdentity(const cna::network::PlayerIdentityPayload& identity)
@@ -1357,7 +1370,9 @@ namespace cna::client
                 << ", height=" << clientHeight
                 << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
+
+            return;
         }
 
         // 변경된 스왑 체인 백 버퍼를 기반으로 HUD 렌더링 자원 재생성
@@ -1369,7 +1384,7 @@ namespace cna::client
                 << ", height=" << clientHeight
                 << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
         }
     }
 
@@ -1484,7 +1499,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to clear backbuffer" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1639,7 +1654,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to begin network UI frame" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1655,7 +1670,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to render network UI" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }
@@ -1665,7 +1680,7 @@ namespace cna::client
         {
             std::cerr << "[GameClient] Failed to present swapchain" << '\n';
 
-            RequestExit(1);
+            RequestExit(ClientExitCode::RenderingFailed);
 
             return false;
         }

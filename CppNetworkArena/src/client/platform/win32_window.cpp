@@ -1,5 +1,6 @@
 #include "win32_window.h"
 
+#include <iostream>
 #include <string>
 #include <utility>
 
@@ -56,8 +57,13 @@ namespace cna::client
             // 윈도우 클래스 등록에 실패한 경우
             if (!RegisterClassExW(&wc))
             {
-                // 메시지 박스 플로팅
-                MessageBoxW(nullptr, L"Failed to register window class.", L"Error", MB_OK | MB_ICONERROR);
+                // Win32 API 오류 코드 조회
+                const DWORD error = GetLastError();
+
+                std::cerr
+                    << "[Win32Window] Failed to register window class: "
+                    << error
+                    << '\n';
 
                 return false;
             }
@@ -123,8 +129,14 @@ namespace cna::client
         // 생성된 윈도우가 남아 있는 경우 제거
         if (hwnd_)
         {
-            DestroyWindow(hwnd_);
+            // 윈도우 핸들 보관
+            const HWND windowHandle = hwnd_;
+
+            // 애플리케이션 종료에 따른 윈도우 제거임을 구분
             hwnd_ = nullptr;
+
+            // 윈도우 제거
+            DestroyWindow(windowHandle);
         }
 
         // 현재 객체가 등록한 Win32 윈도우 클래스 해제
@@ -235,7 +247,10 @@ namespace cna::client
             return 0;
 
         case WM_DESTROY:            // 윈도우 제거 함수가 호출되었을 때
-            PostQuitMessage(0);     // 애플리케이션 종료 함수 호출
+            if (hwnd_)
+            {
+                PostQuitMessage(0); // 애플리케이션 종료 함수 호출
+            }   
             
             return 0;
 

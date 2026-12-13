@@ -158,6 +158,8 @@ add_executable(GameClient
     src/client/graphics/ui/game_hud_renderer.h
     src/client/network/network_client.cpp
     src/client/network/network_client.h
+    src/client/platform/client_error_log.cpp
+    src/client/platform/client_error_log.h
     src/client/platform/win32_window.cpp
     src/client/platform/win32_window.h
     ${GameClientShaderSources}
@@ -231,6 +233,7 @@ target_link_libraries(GameClient
         Boost::asio
         assimp::assimp
         user32
+        shell32
         ole32
         windowscodecs
         shlwapi
