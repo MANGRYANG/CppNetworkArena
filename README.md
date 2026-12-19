@@ -1,43 +1,28 @@
 # CppNetworkArena
 
-<p align="center">
-  <img width="50%" alt="CppNetworkArena" src="https://github.com/user-attachments/assets/e14e536d-9c96-4aa1-aafb-1609f29695b2" />
-</p>
+## 🧭 프로젝트 개요
+
+본 프로젝트는 C++ 및 Boost.Asio를 활용하여 **실시간 1:1 네트워크 아레나 게임의 서버와 클라이언트를 직접 설계하고 구현한 프로젝트**입니다.
+
+클라이언트는 플레이어 입력을 서버에 전달하며, 플레이어 이동, 충돌 판정, 득점 처리 및 게임 상태 관리는 서버에서 수행하는 <br>
+**서버 권위형(Server-Authoritative) 구조를 기반으로 구현**하였습니다.
 
 ---
 
 ## 🎬 시연 영상
 
-| QR 코드 (모바일 스캔) |
-| :---: |
-| <a href="https://www.youtube.com/watch?v=7uypxXDK91I"><img width="140" alt="CNA_QR" src="https://github.com/user-attachments/assets/1ded6e42-a2d0-4a4d-a26b-3df2f30bf490" /></a> |
+<a href="https://www.youtube.com/watch?v=7uypxXDK91I">
+  <img width="50%" alt="CppNetworkArena 시연 영상"
+       src="https://img.youtube.com/vi/7uypxXDK91I/maxresdefault.jpg" />
+</a>
 
-| [**시연 영상 바로가기**](https://www.youtube.com/watch?v=7uypxXDK91I)
+<br>이미지를 클릭하면 시연 영상으로 이동합니다.
 
 ---
 
 ## 📄 문서
 
 [![CppNetworkArena Docs](https://img.shields.io/badge/CppNetworkArena-Documentation-purple?style=for-the-badge&logo=obsidian)](https://github.com/MANGRYANG/CppNetworkArena-docs)
-
----
-
-## 🧭 프로젝트 개요
-
-본 프로젝트는 **C++ 및 Boost.Asio를 활용한 실시간 클라이언트-서버 네트워크 기반 아레나 게임 개발 프로젝트**입니다.
-
-클라이언트는 플레이어 입력을 서버에 전달하고, 서버에서 게임 상태와 이동, 충돌 및 득점 판정을 수행하는 **서버 권위형(Server-Authoritative) 구조**를 기반으로 구현하였습니다.
-
-프로젝트 주요 목표는 다음과 같습니다.
-
-- C++를 활용한 게임 클라이언트-서버 구조 설계
-- Boost.Asio 기반 비동기 TCP 네트워크 통신 구현
-- 메시지 직렬화 및 역직렬화를 통한 자체 네트워크 프로토콜 구성
-- 서버 권위형 플레이어 이동 및 게임 규칙 처리
-- Snapshot 기반 월드 상태 동기화 및 클라이언트 보간
-- 연속 충돌 판정(CCD)을 통한 고속 이동 중 충돌 처리
-- DirectX 11 기반 게임 월드 렌더링 및 Direct2D / DirectWrite 기반 HUD 구성
-- Dear ImGui 기반 네트워크 상태 모니터링
 
 ---
 
@@ -57,7 +42,10 @@
 
 ## 🪄 주요 기능
 
-### 비동기 TCP 네트워크 통신
+<details>
+<summary><b>비동기 TCP 네트워크 통신</b></summary>
+
+<br>
 
 Boost.Asio를 기반으로 서버와 클라이언트 간 비동기 TCP 통신을 구현하였습니다.
 
@@ -72,7 +60,12 @@ Boost.Asio를 기반으로 서버와 클라이언트 간 비동기 TCP 통신을
 
 서버는 클라이언트의 Room 입장을 승인한 후 `PlayerIdentity`를 전달하며, 클라이언트는 해당 식별 정보를 수신한 이후부터 게임 월드와 플레이어 상태를 구성합니다.
 
-### 서버 권위형 게임 시스템
+</details>
+
+<details>
+<summary><b>서버 권위형 게임 시스템</b></summary>
+
+<br>
 
 **클라이언트는 이동 및 Dash 입력만 서버로 전송**하며, **실제 플레이어 상태와 게임 규칙은 서버에서 결정**합니다.
 
@@ -86,7 +79,12 @@ Boost.Asio를 기반으로 서버와 클라이언트 간 비동기 TCP 통신을
 - 득점 후 Spawn 위치 초기화
 - 게임 타이머 및 최종 승패 판정
 
-### 3D 게임 월드 렌더링
+</details>
+
+<details>
+<summary><b>3D 게임 월드 렌더링</b></summary>
+
+<br>
 
 **DirectX 11을 기반으로 게임 월드의 3D 요소를 렌더링**합니다.
 
@@ -97,7 +95,12 @@ Boost.Asio를 기반으로 서버와 클라이언트 간 비동기 TCP 통신을
 Assimp를 통해 FBX 모델의 메시 및 머티리얼 데이터를 임포트하고, 외부 텍스처를 연결하여 모델을 구성하였습니다.  
 또한 Directional Light와 Ambient Light를 적용하여 기본적인 3D 라이팅을 구현하였습니다.
 
-### Snapshot 기반 상태 동기화
+</details>
+
+<details>
+<summary><b>Snapshot 기반 상태 동기화</b></summary>
+
+<br>
 
 서버는 **현재 Room의 게임 상태를 `WorldStateSnapshot`으로 구성하여 클라이언트에 전달**합니다.
 
@@ -106,12 +109,22 @@ Assimp를 통해 FBX 모델의 메시 및 머티리얼 데이터를 임포트하
 
 수신한 Snapshot은 Room 및 Server Tick을 기준으로 검증하며, 과거 또는 중복된 Snapshot을 제외하고 최근 상태를 History에 유지합니다.
 
-### 연속 충돌 판정
+</details>
+
+<details>
+<summary><b>연속 충돌 판정</b></summary>
+
+<br>
 
 Dash와 같이 한 Tick 동안의 이동량이 큰 경우, 단순한 위치 기반 충돌 판정에서 발생할 수 있는 충돌 누락을 방지하기 위해 **연속 충돌 판정 방식(CCD)을 적용**하였습니다.  
 플레이어의 이동 구간을 기준으로 가장 이른 충돌 시점을 계산하고, 해당 시점의 공격 진영을 기준으로 득점을 처리합니다.
 
-### 게임 HUD
+</details>
+
+<details>
+<summary><b>게임 HUD</b></summary>
+
+<br>
 
 **Direct2D 및 DirectWrite를 사용하여 3D 게임 월드와 동일한 SwapChain 백 버퍼에 게임 HUD를 렌더링**합니다.
 
@@ -125,7 +138,12 @@ Dash와 같이 한 Tick 동안의 이동량이 큰 경우, 단순한 위치 기�
 - `Playing` : 진영별 점수, 게임 타이머, 공격 / 수비 역할 및 역할 전환 시간
 - `Finished` : 최종 점수 및 `WIN` / `LOSE` / `DRAW`
 
-### Network Monitor
+</details>
+
+<details>
+<summary><b>Network Monitor</b></summary>
+
+<br>
 
 Dear ImGui를 활용하여 네트워크 상태를 실시간으로 확인할 수 있는 Network Monitor를 구현하였습니다.
 
@@ -153,9 +171,16 @@ Network Monitor UI 윈도우에는 다음 정보가 표시됩니다.
   - `MessageType`
   - Payload 크기
 
+</details>
+
 ---
 
 ## 🚀 빌드 및 실행 방법
+
+<details>
+<summary><b>요구 환경 및 프로젝트 빌드</b></summary>
+
+<br>
 
 ### 요구 환경
 
@@ -170,44 +195,49 @@ Network Monitor UI 윈도우에는 다음 정보가 표시됩니다.
 
 1. 저장소를 Clone합니다.
 
-```
+```bash
 git clone https://github.com/MANGRYANG/CppNetworkArena.git
 cd CppNetworkArena
 ```
 
 2. CMake Preset을 사용하여 프로젝트를 Configure합니다.
 
-```
+```bash
 cmake --preset x64-release
 ```
 
 3. 프로젝트를 빌드합니다.
 
-```
+```bash
 cmake --build out/build/x64-release
 ```
 
 _개발 및 디버깅이 필요한 경우 x64-debug Preset을 사용할 수 있습니다._
 
-### 실행
+</details>
+
+<details>
+<summary><b>실행 방법</b></summary>
+
+<br>
 
 게임은 서버 1개와 클라이언트 2개를 실행하여 테스트할 수 있습니다.
 
 1. 서버를 먼저 실행합니다.
-
 2. 첫 번째 클라이언트를 실행하여 서버에 접속합니다.
 3. 두 번째 클라이언트를 실행하여 서버에 접속합니다.
-
 4. 두 플레이어의 Room 입장이 완료되면 게임이 시작됩니다.
 
 ```
 Server
-  ↑ 
-  ├── Client 1 
-  └── Client 2 
+  ↑
+  ├── Client 1
+  └── Client 2
 ```
 
 클라이언트는 동일한 서버에 연결되며, 서버에서 Room 입장과 플레이어 식별 정보를 관리합니다.
+
+</details>
 
 ---
 
@@ -228,7 +258,7 @@ Server
 점수가 동일한 경우 무승부로 처리합니다.
 
     🕹️ 기본 조작법
-    
+
     W/A/S/D : 플레이어 이동
     Space : Dash (쿨타임 1초)
 
@@ -236,5 +266,5 @@ Server
 
 ## ⚖️ 라이선스
 
-본 프로젝트는 MIT 라이선스를 따릅니다. 다만 개인적인 용도로 개발되어 외부 기여를 받지 않고 있습니다.  
+본 프로젝트는 MIT 라이선스를 따릅니다. 다만 개인 개발 프로젝트로, 현재 외부 기여는 받지 않고 있습니다.
 프로젝트를 참조하거나 사용하는 데는 문제가 없으며, 필요한 경우 포크하여 개인 프로젝트로 사용하셔도 무방합니다.
