@@ -1495,7 +1495,7 @@ namespace cna::client
     bool ClientApplication::Render()
     {
         // 백 버퍼를 단색 배경으로 초기화
-        if (!renderer_.BeginFrame(0.05f, 0.08f, 0.12f, 1.0f))
+        if (!renderer_.BeginFrame(0.0314f, 0.0471f, 0.0706f, 1.0f))
         {
             std::cerr << "[GameClient] Failed to clear backbuffer" << '\n';
 
