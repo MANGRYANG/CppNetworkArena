@@ -6,6 +6,22 @@
 
 ---
 
+## 🎬 시연 영상
+
+| QR 코드 (모바일 스캔) |
+| :---: |
+| <a href="https://www.youtube.com/watch?v=7uypxXDK91I"><img width="140" alt="CNA_QR" src="https://github.com/user-attachments/assets/1ded6e42-a2d0-4a4d-a26b-3df2f30bf490" /></a> |
+
+| [**시연 영상 바로가기**](https://www.youtube.com/watch?v=7uypxXDK91I)
+
+---
+
+## 📄 문서
+
+[![CppNetworkArena Docs](https://img.shields.io/badge/CppNetworkArena-Documentation-purple?style=for-the-badge&logo=obsidian)](https://github.com/MANGRYANG/CppNetworkArena-docs)
+
+---
+
 ## 🧭 프로젝트 개요
 
 본 프로젝트는 **C++ 및 Boost.Asio를 활용한 실시간 클라이언트-서버 네트워크 기반 아레나 게임 개발 프로젝트**입니다.
@@ -22,6 +38,20 @@
 - 연속 충돌 판정(CCD)을 통한 고속 이동 중 충돌 처리
 - DirectX 11 기반 게임 월드 렌더링 및 Direct2D / DirectWrite 기반 HUD 구성
 - Dear ImGui 기반 네트워크 상태 모니터링
+
+---
+
+## 🔧 사용 기술
+
+- `C++` : 서버 / 클라이언트 핵심 로직 구현
+- `Windows` : 실행 플랫폼
+- `CMake` : 프로젝트 빌드 구성
+- `vcpkg` : 외부 라이브러리 의존성 관리
+- `Boost.Asio TCP` : 비동기 네트워크 통신 및 Session 기반 연결 관리
+- `Assimp` : FBX 모델 임포트 및 메시 / 머티리얼 데이터 파싱
+- `DirectX 11` : 아레나 맵, 플레이어 등 3D 요소 렌더링
+- `Direct2D`, `DirectWrite` : 게임 HUD 렌더링 및 텍스트 출력
+- `Dear ImGui` : RTT, Packet Log 등 네트워크 상태 시각화
 
 ---
 
@@ -179,11 +209,6 @@ Server
 
 클라이언트는 동일한 서버에 연결되며, 서버에서 Room 입장과 플레이어 식별 정보를 관리합니다.
 
-### 기본 조작
-
-`W`/`A`/`S`/`D` : 플레이어 이동 <br>
-`Space` : Dash (쿨타임 1초)
-
 ---
 
 ## 🎮 게임 규칙
@@ -202,25 +227,10 @@ Server
 
 점수가 동일한 경우 무승부로 처리합니다.
 
----
-
-## 🔧 사용 기술
-
-- `C++` : 서버 / 클라이언트 핵심 로직 구현
-- `Windows` : 실행 플랫폼
-- `CMake` : 프로젝트 빌드 구성
-- `vcpkg` : 외부 라이브러리 의존성 관리
-- `Boost.Asio TCP` : 비동기 네트워크 통신 및 Session 기반 연결 관리
-- `Assimp` : FBX 모델 임포트 및 메시 / 머티리얼 데이터 파싱
-- `DirectX 11` : 아레나 맵, 플레이어 등 3D 요소 렌더링
-- `Direct2D`, `DirectWrite` : 게임 HUD 렌더링 및 텍스트 출력
-- `Dear ImGui` : RTT, Packet Log 등 네트워크 상태 시각화
-
----
-
-## 📄 문서
-
-[![CppNetworkArena Docs](https://img.shields.io/badge/CppNetworkArena-Documentation-purple?style=for-the-badge&logo=obsidian)](https://github.com/MANGRYANG/CppNetworkArena-docs)
+    🕹️ 기본 조작법
+    
+    W/A/S/D : 플레이어 이동
+    Space : Dash (쿨타임 1초)
 
 ---
 
