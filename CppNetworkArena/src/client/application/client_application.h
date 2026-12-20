@@ -24,6 +24,21 @@ namespace cna::client
 {
     struct ModelTextureData;
 
+    // 클라이언트의 종료 코드 열거형
+    enum class ClientExitCode
+    {
+        Success,                       // 정상 종료
+        InitializationFailed,          // 기본 초기화 실패
+        WindowCreationFailed,          // Win32 윈도우 생성 실패
+        GraphicsInitializationFailed,  // 그래픽 초기화 실패
+        UiInitializationFailed,        // UI 초기화 실패
+        ResourceLoadingFailed,         // 리소스 로딩 실패
+        ConnectionFailed,              // 서버 접속 실패
+        ConnectionLost,                // 서버 연결 끊김
+        RenderingFailed,               // 렌더링 실패
+        UnexpectedError                // 예기치 않은 오류
+    };
+
     // Win32 윈도우, DirectX 11 렌더러, 네트워크 및 게임 상태의 생명 주기를 관리하는 애플리케이션 클래스
     class ClientApplication final
     {
@@ -40,7 +55,7 @@ namespace cna::client
         ClientApplication& operator=(ClientApplication&&) = delete;
 
         // 윈도우, 렌더러 및 네트워크를 초기화하고 애플리케이션 실행 루프를 시작하는 함수
-        int Run();
+        ClientExitCode Run();
 
     private:
         // 플레이어 외형에 적용할 기본 색상 및 노멀 텍스처 핸들을 보관하는 구조체
@@ -118,8 +133,8 @@ namespace cna::client
         // 애플리케이션이 소유한 자원을 정리하는 함수
         void Shutdown() noexcept;
 
-        // 오류 코드와 함께 애플리케이션 실행 루프 종료를 요청하는 함수
-        void RequestExit(int exitCode) noexcept;
+        // 종료 코드를 설정하고 애플리케이션 실행 루프 종료를 요청하는 함수
+        void RequestExit(ClientExitCode exitCode) noexcept;
 
         // 서버 연결 완료 이벤트를 처리하는 함수
         void HandleConnected(const boost::asio::ip::tcp::endpoint& endpoint);
@@ -217,7 +232,7 @@ namespace cna::client
         // 애플리케이션 루프의 상태 플래그
         bool running_ = false;
 
-        // 애플리케이션 종료 시 운영체제에 반환할 종료 코드
-        int exitCode_ = 1;
+        // 클라이언트 종료 코드
+        ClientExitCode exitCode_ = ClientExitCode::Success;
     };
 }

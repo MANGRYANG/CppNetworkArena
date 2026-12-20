@@ -2,7 +2,7 @@
 cmake_minimum_required (VERSION 3.20)
 
 # CMake 프로젝트 정의
-project(CppNetworkArena VERSION 0.14.0 LANGUAGES CXX)
+project(CppNetworkArena VERSION 1.0.1 LANGUAGES CXX)
 
 # 프로젝트 전체 C++ 컴파일 기준 설정
 set(CMAKE_CXX_STANDARD 20)                  # C++20 표준 사용
@@ -158,6 +158,8 @@ add_executable(GameClient
     src/client/graphics/ui/game_hud_renderer.h
     src/client/network/network_client.cpp
     src/client/network/network_client.h
+    src/client/platform/client_error_log.cpp
+    src/client/platform/client_error_log.h
     src/client/platform/win32_window.cpp
     src/client/platform/win32_window.h
     ${GameClientShaderSources}
@@ -231,6 +233,7 @@ target_link_libraries(GameClient
         Boost::asio
         assimp::assimp
         user32
+        shell32
         ole32
         windowscodecs
         shlwapi
@@ -242,4 +245,25 @@ target_link_libraries(GameClient
 )
 
 # Visual Studio에서 GameClient 타깃이 Apps 폴더 아래에 표시되도록 설정
-set_target_properties(GameClient PROPERTIES FOLDER "Apps")
+# Release 빌드에서는 Windows GUI 애플리케이션으로 설정
+set_target_properties(GameClient PROPERTIES FOLDER "Apps" WIN32_EXECUTABLE "$<CONFIG:Release>")
+
+# 윈도우 환경에서 빌드하는 경우
+if(WIN32)
+    # 리소스 컴파일러(.rc) 사용 활성화
+    enable_language(RC)
+    
+    # GameClient / GameServer에 대해 리소스 설정 적용
+    foreach(target IN ITEMS GameClient GameServer)
+        # 타겟에 아이콘 리소스(.rc) 파일 추가
+        target_sources(${target} PRIVATE "icons/${target}.rc")
+        # .rc 파일 내 리소스 탐색용 포함 경로 추가
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/icons")
+
+        # .ico 파일 변경 시 .rc 파일을 다시 컴파일하도록 빌드 의존성 추가
+        set_source_files_properties("icons/${target}.rc" PROPERTIES
+            # 의존 대상 .ico 파일 경로 지정
+            OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${target}.ico"
+        )
+    endforeach()
+endif()

@@ -305,12 +305,14 @@ namespace cna::server
     bool Session::DispatchMessage(const cna::network::MessageHeader& header, std::span<const std::byte> payload)
     {
         // 수신된 메시지의 메타데이터 로깅
+#ifndef NDEBUG
         std::cout
             << "[Session] Message received from " << remoteEndpoint_
             << ": type=" << cna::network::MessageTypeValue(header.type)
             << ", size=" << header.size
             << ", payload=" << payload.size()
             << '\n';
+#endif
 
         // 메시지 타입에 따라 전용 핸들러 함수 호출
         switch (header.type)
@@ -508,9 +510,6 @@ namespace cna::server
         {
             WriteNext();
         }
-
-        // 모든 송신이 완료된 경우 바이트 수도 빈 상태로 설정
-        pendingSendBytes_ = 0;
     }
 
     void Session::Close()
