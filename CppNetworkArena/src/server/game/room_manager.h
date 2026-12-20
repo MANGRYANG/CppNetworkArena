@@ -8,6 +8,7 @@
 #include <deque>
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 namespace cna::server
 {
@@ -50,6 +51,9 @@ namespace cna::server
 
         // 특정 Room을 목록에서 제거하는 함수
         void RemoveRoom(cna::RoomId roomId);
+
+        // 현재 관리 중인 모든 Room의 ID를 수집하는 함수
+        void CollectRoomIds(std::vector<cna::RoomId>& ids) const;
 
         // 현재 관리 중인 Room 개수를 반환하는 함수
         std::size_t Count() const noexcept;

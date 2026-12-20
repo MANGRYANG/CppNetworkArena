@@ -23,6 +23,21 @@ namespace cna::server
     class Room final
     {
     public:
+        // 하나의 Room에 입장할 수 있는 최대 플레이어 수
+        static constexpr std::size_t MaxPlayerCount = 2;
+
+        // 브로드캐스트 결과를 저장하는 구조체
+        struct BroadcastResult
+        {
+            // 이미 소멸한 세션의 ID 목록
+            std::array<SessionId, MaxPlayerCount> expiredSessionIds{};
+            std::size_t expiredSessionCount = 0;
+
+            // 메시지 전송에 실패한 세션 목록
+            std::array<std::shared_ptr<Session>, MaxPlayerCount> failedSessions{};
+            std::size_t failedSessionCount = 0;
+        };
+
         explicit Room(cna::RoomId id);
 
         // 복사 생성자 및 복사 대입 연산자 삭제
@@ -52,7 +67,7 @@ namespace cna::server
         cna::network::WorldStateSnapshot CaptureSnapshot(cna::ServerTick serverTick) const;
 
         // Room에 등록된 모든 활성 세션에게 메시지를 전송하는 함수
-        void Broadcast(cna::network::MessageType type, std::span<const std::byte> payload);
+        BroadcastResult Broadcast(cna::network::MessageType type, std::span<const std::byte> payload);
 
         // 현재 Room에 남아 있는 플레이어 수를 반환
         std::size_t GetPlayerCount() const noexcept;
@@ -61,9 +76,6 @@ namespace cna::server
         bool HasCapacity() const noexcept;
 
     private:
-        // 하나의 Room에 입장할 수 있는 최대 플레이어 수
-        static constexpr std::size_t MaxPlayerCount = 2;
-
         // Room 내부에서 사용할 새로운 플레이어 ID를 발급하는 함수
         std::optional<cna::PlayerId> GeneratePlayerId() noexcept;
 

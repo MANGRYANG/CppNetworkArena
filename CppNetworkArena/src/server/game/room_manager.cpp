@@ -145,6 +145,21 @@ namespace cna::server
             << ", activeRooms=" << Count() << '\n';
     }
 
+    void RoomManager::CollectRoomIds(std::vector<cna::RoomId>& ids) const
+    {
+        // 이전에 수집한 Room ID 목록 초기화
+        ids.clear();
+
+        // 현재 Room 개수에 필요한 저장 공간 확보
+        ids.reserve(rooms_.size());
+
+        // 현재 관리 중인 모든 Room의 ID 수집
+        for (const auto& entry : rooms_)
+        {
+            ids.push_back(entry.first);
+        }
+    }
+
     std::size_t RoomManager::Count() const noexcept
     {
         return rooms_.size();
