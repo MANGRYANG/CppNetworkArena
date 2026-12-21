@@ -65,17 +65,6 @@ namespace cna::server
         std::cout << "Listening on " << localEndpoint.address().to_string()
             << ':' << localEndpoint.port() << '\n';
 
-        // 서버 시작 시 사용할 기본 Room 생성
-        CreateDefaultRoom();
-
-        // 생성에 실패한 경우
-        if (defaultRoomId_ == 0)
-        {
-            // 에러 메시지 출력 후 반환
-            std::cerr << "Failed to create default room" << '\n';
-            return;
-        }
-
         // 서버 게임 Tick 루프 시작
         StartTickLoop();
 
@@ -120,8 +109,8 @@ namespace cna::server
                     std::move(socket),
                     [this](const SessionId closedSessionId)
                     {
-                        // 종료된 세션을 기반으로 하는 플레이어를 기본 Room에서 퇴장 처리
-                        LeaveDefaultRoom(closedSessionId);
+                        // 종료된 세션에 해당하는 플레이어를 소속 Room에서 퇴장 처리
+                        LeaveRoom(closedSessionId);
                     },
                     [this](const SessionId sessionId, const cna::network::PlayerInputPayload& input)
                     {
@@ -132,8 +121,8 @@ namespace cna::server
 
             if (session)
             {
-                // 생성된 세션을 기반으로 하는 플레이어를 기본 Room에 입장시키는 데 성공한 경우
-                if (EnterDefaultRoom(session))
+                // 생성된 세션을 기반으로 하는 플레이어를 Room에 입장시키는 데 성공한 경우
+                if (EnterRoom(session))
                 {
                     // 클라이언트 연결 처리 시작
                     session->Start();
@@ -161,31 +150,7 @@ namespace cna::server
         }
     }
 
-    void Server::CreateDefaultRoom()
-    {
-        // 기본 Room이 이미 생성되어 있는 경우 추가로 생성하지 않음
-        if (defaultRoomId_ != 0)
-        {
-            return;
-        }
-
-        // RoomManager를 통해 기본 Room 생성
-        const std::shared_ptr<Room> defaultRoom = roomManager_.CreateRoom();
-
-        // 기본 Room 생성에 실패한 경우
-        if (!defaultRoom)
-        {
-            return;
-        }
-
-        // 생성된 기본 Room의 ID 보관
-        defaultRoomId_ = defaultRoom->GetRoomId();
-
-        // 기본 Room 생성 결과 출력
-        std::cout << "[Server] Default room created: roomId=" << defaultRoomId_ << '\n';
-    }
-
-    bool Server::EnterDefaultRoom(std::shared_ptr<Session> session)
+    bool Server::EnterRoom(const std::shared_ptr<Session>& session)
     {
         // 유효하지 않은 세션인 경우 실패 처리
         if (!session)
@@ -193,35 +158,59 @@ namespace cna::server
             return false;
         }
 
-        // 기본 Room이 생성되지 않은 상태인 경우 실패 처리
-        if (defaultRoomId_ == 0)
-        {
-            return false;
-        }
-
-        // 기본 Room 조회
-        const std::shared_ptr<Room> defaultRoom = roomManager_.FindRoom(defaultRoomId_);
-
-        // 기본 Room을 찾지 못한 경우 실패 처리
-        if (!defaultRoom)
-        {
-            return false;
-        }
-
         const SessionId sessionId = session->GetId();
 
+        // 유효하지 않은 세션 ID이거나 이미 소속 Room이 존재하는 경우
+        if (sessionId == 0 || roomManager_.FindRoomBySession(sessionId))
+        {
+            return false;
+        }
+
+        // 입장 대기열에서 신규 플레이어를 배정할 Room 조회
+        std::shared_ptr<Room> room = roomManager_.FindAvailableRoom();
+
+        // 입장 대기 중인 Room이 없는 경우
+        if (!room)
+        {
+            // 새로운 Room 생성
+            room = roomManager_.CreateRoom();
+
+            // Room 생성에 실패한 경우
+            if (!room)
+            {
+                return false;
+            }
+        }
+
+        // 플레이어가 입장할 Room의 식별 값
+        const RoomId roomId = room->GetRoomId();
+
         // 플레이어를 등록하고 서버가 발급한 플레이어 ID 획득
-        const std::optional<cna::PlayerId> playerId = defaultRoom->Enter(session);
+        const std::optional<cna::PlayerId> playerId = room->Enter(session);
 
         // 플레이어 등록 또는 플레이어 ID 발급에 실패한 경우
         if (!playerId)
         {
+            RefreshRoom(*room);
             return false;
         }
 
+        // 세션과 소속 Room 간의 매핑 등록
+        if (!roomManager_.RegisterSessionRoom(sessionId, roomId))
+        {
+            // 매핑 등록에 실패한 경우 플레이어 퇴장 처리
+            room->Leave(sessionId);
+
+            // 변경된 Room 상태 반영
+            RefreshRoom(*room);
+
+            return false;
+        }
+
+        // 플레이어 식별 정보 구성
         const cna::network::PlayerIdentityPayload identity
         {
-            defaultRoom->GetRoomId(),
+            roomId,
             *playerId
         };
 
@@ -231,7 +220,7 @@ namespace cna::server
         if (!cna::network::EncodePlayerIdentityPayload(identity, identityPayload))
         {
             // 직렬화에 실패한 경우 플레이어 퇴장 처리
-            defaultRoom->Leave(sessionId);
+            LeaveRoom(sessionId);
 
             return false;
         }
@@ -240,57 +229,70 @@ namespace cna::server
         if (!session->Send(cna::network::MessageType::PlayerIdentity, identityPayload))
         {
             // 통지에 실패한 경우 플레이어 퇴장 처리
-            defaultRoom->Leave(sessionId);
+            LeaveRoom(sessionId);
 
             return false;
         }
 
+        // 플레이어 입장에 따른 입장 대기열 상태 갱신
+        roomManager_.UpdateWaitingRoom(roomId);
+
         return true;
     }
 
-    void Server::LeaveDefaultRoom(const SessionId sessionId)
+    void Server::LeaveRoom(const SessionId sessionId)
     {
-        // 기본 Room이 생성되지 않은 상태인 경우 실패 처리
-        if (defaultRoomId_ == 0)
+        // 연결이 종료된 세션의 소속 Room 조회
+        const auto room = roomManager_.FindRoomBySession(sessionId);
+
+        // 해당 세션의 소속 Room이 없는 경우
+        if (!room)
         {
             return;
         }
 
-        // 기본 Room 조회
-        const std::shared_ptr<Room> defaultRoom = roomManager_.FindRoom(defaultRoomId_);
+        // 세션에 해당하는 플레이어 퇴장 처리
+        room->Leave(sessionId);
 
-        // 기본 Room을 찾지 못한 경우 실패 처리
-        if (!defaultRoom)
+        // 세션 소속 정보 제거
+        roomManager_.UnregisterSessionRoom(sessionId);
+
+        // 변경된 Room 상태 반영
+        RefreshRoom(*room);
+    }
+
+    void Server::RefreshRoom(const Room& room)
+    {
+        const RoomId roomId = room.GetRoomId();
+
+        // Room에 남아 있는 플레이어가 없는 경우
+        if (room.GetPlayerCount() == 0)
         {
+            // 빈 Room 및 관련 관리 정보 제거
+            roomManager_.RemoveRoom(roomId);
             return;
         }
 
-        // 세션에 해당하는 플레이어를 기본 Room에서 등록 해제
-        defaultRoom->Leave(sessionId);
+        // 현재 플레이어 수에 따라 입장 대기열 갱신
+        roomManager_.UpdateWaitingRoom(roomId);
     }
 
     void Server::HandlePlayerInput(SessionId sessionId, const cna::network::PlayerInputPayload& input)
     {
-        // 기본 Room이 생성되지 않은 상태인 경우 입력을 처리하지 않음
-        if (defaultRoomId_ == 0)
+        // 플레이어 입력을 전송한 세션의 소속 Room 조회
+        const std::shared_ptr<Room> room = roomManager_.FindRoomBySession(sessionId);
+
+        // 해당 세션이 소속한 Room 조회에 실패한 경우
+        if (!room)
         {
             return;
         }
 
-        // 기본 Room 조회
-        const std::shared_ptr<Room> defaultRoom = roomManager_.FindRoom(defaultRoomId_);
-
-        // 기본 Room을 찾지 못한 경우 입력을 처리하지 않음
-        if (!defaultRoom)
-        {
-            return;
-        }
-
-        // 기본 Room에서 세션 ID에 해당하는 플레이어를 찾아 플레이어 입력 적용
-        if (!defaultRoom->ApplyPlayerInput(sessionId, input))
+        // 해당 Room에 플레이어 입력 적용
+        if (!room->ApplyPlayerInput(sessionId, input))
         {
             std::cerr
-                << "[Server] Failed to apply PlayerInput: roomId=" << defaultRoom->GetRoomId()
+                << "[Server] Failed to apply PlayerInput: roomId=" << room->GetRoomId()
                 << ", sessionId=" << sessionId
                 << '\n';
         }
@@ -371,52 +373,69 @@ namespace cna::server
         // 현재 서버 게임 시뮬레이션 Tick 증가
         ++serverTick_;
 
-        // 기본 Room의 게임 상태 갱신
-        TickDefaultRoom(deltaSeconds);
+        // 현재 관리 중인 모든 Room의 게임 상태 갱신
+        TickRooms(deltaSeconds);
 
         // 다음 Tick 예약
         ScheduleNextTick();
     }
 
-    void Server::TickDefaultRoom(const float deltaSeconds)
+    void Server::TickRooms(const float deltaSeconds)
     {
-        // 기본 Room이 생성되지 않은 상태인 경우 처리하지 않음
-        if (defaultRoomId_ == 0)
+        // 현재 Tick에서 갱신할 Room ID 목록 수집
+        roomManager_.CollectRoomIds(tickRoomIds_);
+
+        // 수집된 Room ID 목록 순회
+        for (const auto roomId : tickRoomIds_)
         {
-            return;
+            // 현재 갱신할 Room 조회
+            const auto room = roomManager_.FindRoom(roomId);
+
+            // 이미 제거된 Room인 경우
+            if (!room)
+            {
+                continue;
+            }
+
+            // Room의 게임 상태 갱신
+            room->Tick(deltaSeconds);
+
+            // 갱신된 Room의 게임 상태 스냅샷 생성
+            const auto snapshot = room->CaptureSnapshot(serverTick_);
+
+            // 게임 상태 스냅샷 직렬화
+            if (!cna::network::EncodeWorldStateSnapshotPayload(snapshot, snapshotPayload_))
+            {
+                std::cerr
+                    << "[Server] Failed to encode WorldStateSnapshot"
+                    << ": serverTick=" << snapshot.serverTick
+                    << ", roomId=" << room->GetRoomId()
+                    << '\n';
+
+                // 직렬화에 실패한 경우 해당 Room의 브로드캐스트 로직 생략
+                continue;
+            }
+
+            // Room에 접속한 플레이어들에게 게임 상태 브로드캐스트
+            const Room::BroadcastResult broadcastResult =
+                room->Broadcast
+                (
+                    cna::network::MessageType::WorldStateSnapshot,
+                    snapshotPayload_
+                );
+
+            // 브로드캐스트 후 만료된 세션에 해당하는 플레이어 퇴장 처리
+            for (std::size_t i = 0; i < broadcastResult.expiredSessionCount; ++i)
+            {
+                LeaveRoom(broadcastResult.expiredSessionIds[i]);
+            }
+
+            // 브로드캐스트 후 송신 실패 세션에 해당하는 플레이어 퇴장 처리 및 세션 일괄 종료
+            for (std::size_t i = 0; i < broadcastResult.failedSessionCount; ++i)
+            {
+                broadcastResult.failedSessions[i]->Stop();
+            }
         }
-
-        // 기본 Room 조회
-        const std::shared_ptr<Room> defaultRoom = roomManager_.FindRoom(defaultRoomId_);
-
-        // 기본 Room을 찾지 못한 경우 처리하지 않음
-        if (!defaultRoom)
-        {
-            return;
-        }
-
-        // 기본 Room의 게임 상태 갱신
-        defaultRoom->Tick(deltaSeconds);
-
-        // 갱신된 Room의 현재 상태 스냅샷 생성
-        const cna::network::WorldStateSnapshot snapshot = defaultRoom->CaptureSnapshot(serverTick_);
-
-        std::vector<std::byte> payload;
-
-        // 스냅샷 Payload 직렬화에 실패한 경우 현재 Tick의 Broadcast 생략
-        if (!cna::network::EncodeWorldStateSnapshotPayload(snapshot, payload))
-        {
-            std::cerr
-                << "[Server] Failed to encode WorldStateSnapshot"
-                << ": serverTick=" << snapshot.serverTick
-                << ", roomId=" << defaultRoom->GetRoomId()
-                << '\n';
-
-            return;
-        }
-
-        // Room에 등록된 모든 활성 세션에 최신 월드 상태 전송
-        defaultRoom->Broadcast(cna::network::MessageType::WorldStateSnapshot, payload);
     }
 
     void Server::Stop()

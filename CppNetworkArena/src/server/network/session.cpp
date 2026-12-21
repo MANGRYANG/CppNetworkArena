@@ -355,8 +355,14 @@ namespace cna::server
             return false;
         }
 
-        // 수신한 Ping Payload를 그대로 담아 Pong 메시지 반환
-        return Send(cna::network::MessageType::Pong, payload);
+        // Pong 메시지 송신 실패 시 세션 종료
+        if (!Send(cna::network::MessageType::Pong, payload))
+        {
+            Close();
+            return false;
+        }
+
+        return true;
     }
 
     bool Session::HandlePlayerInput(std::span<const std::byte> payload)

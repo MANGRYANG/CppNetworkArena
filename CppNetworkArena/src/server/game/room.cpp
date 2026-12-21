@@ -656,7 +656,6 @@ namespace cna::server
         cna::network::WorldStateSnapshot snapshot;
         snapshot.serverTick = serverTick;
         snapshot.roomId = roomId_;
-        snapshot.players.reserve(players_.size());
 
         // 현재 게임 진행 상태 적용
         snapshot.gamePlayState = gameState_;
@@ -677,8 +676,6 @@ namespace cna::server
         snapshot.flameScore = static_cast<std::uint32_t>(sideScores_[FlameSideIndex]);
         snapshot.frostScore = static_cast<std::uint32_t>(sideScores_[FrostSideIndex]);
 
-        snapshot.players.reserve(players_.size());
-
         // 현재 게임 진행 여부
         const bool gameRunning = gameState_ == cna::GamePlayState::Playing;
 
@@ -698,6 +695,8 @@ namespace cna::server
                 snapshotDirectionY = state.dashDirectionY;
             }
 
+            snapshot.players.reserve(players_.size());
+
             snapshot.players.push_back
             (
                 cna::network::PlayerStateSnapshot
@@ -710,7 +709,7 @@ namespace cna::server
                     gameRunning ? snapshotDirectionX : 0.0f,
                     gameRunning ? snapshotDirectionY : 0.0f,
                 }
-                );
+            );
         }
 
         // unordered_map 순회 순서와 무관하게 플레이어 ID 기준으로 정렬
@@ -727,15 +726,9 @@ namespace cna::server
         return snapshot;
     }
 
-    void Room::Broadcast(const cna::network::MessageType type, const std::span<const std::byte> payload)
+    Room::BroadcastResult Room::Broadcast(const cna::network::MessageType type, const std::span<const std::byte> payload)
     {
-        // 만료된 플레이어를 순회가 끝난 뒤 퇴장 처리하도록 설정하여 반복자 무효화 방지
-        std::vector<SessionId> expiredSessionIds;
-        expiredSessionIds.reserve(players_.size());
-
-        // 송신 실패 세션을 순회가 끝난 뒤 종료하도록 설정하여 반복자 무효화 방지
-        std::vector<std::shared_ptr<Session>> failedSessions;
-        failedSessions.reserve(players_.size());
+        BroadcastResult result;
 
         // Room에 등록된 플레이어 목록을 순회
         for (auto playerIterator = players_.begin(); playerIterator != players_.end(); ++playerIterator)
@@ -743,35 +736,22 @@ namespace cna::server
             // 플레이어가 참조하는 실제 세션 객체 획득 시도
             const std::shared_ptr<Session> session = playerIterator->second.LockSession();
 
-            // 이미 만료된 세션인 경우 해당 플레이어를 Room에서 퇴장 처리
+            // 이미 만료된 세션인 경우 해당 세션 ID 기록
             if (!session)
             {
-                // 해당 플레이어를 순회 완료 후 퇴장 처리할 수 있게 기록
-                expiredSessionIds.push_back(playerIterator->first);
+                result.expiredSessionIds[result.expiredSessionCount++] = playerIterator->first;
 
                 continue;
             }
 
-            // 활성 세션에게 메시지 전송
+            // 메시지 전송에 실패한 경우 해당 세션 기록
             if (!session->Send(type, payload))
             {
-                // 전송 실패 시 송신 실패 세션 목록에 추가
-                failedSessions.push_back(session);
+                result.failedSessions[result.failedSessionCount++] = session;
             }
         }
 
-        // 순회 완료 후 만료된 세션에 해당하는 플레이어 퇴장 처리
-        for (const SessionId sessionId : expiredSessionIds)
-        {
-            Leave(sessionId);
-        }
-
-        // 순회 완료 후 송신 실패 세션에 해당하는 플레이어 퇴장 처리 및 세션 일괄 종료
-        for (const std::shared_ptr<Session>& session : failedSessions)
-        {
-            Leave(session->GetId());
-            session->Stop();
-        }
+        return result;
     }
 
     std::size_t Room::GetPlayerCount() const noexcept

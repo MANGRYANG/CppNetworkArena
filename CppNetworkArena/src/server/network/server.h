@@ -11,8 +11,10 @@
 #include <boost/asio/steady_timer.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <vector>
 #include <network/messages/payloads/player_input_message.h>
 
 namespace cna::server
@@ -52,14 +54,14 @@ namespace cna::server
         // 클라이언트 연결 수락 완료 시 호출되는 핸들러 함수
         void HandleAccept(const boost::system::error_code& error, Tcp::socket socket);
 
-        // 기본으로 사용할 Room을 생성하는 함수
-        void CreateDefaultRoom();
+        // 신규 세션의 플레이어를 입장 가능한 Room에 입장시키는 함수
+        bool EnterRoom(const std::shared_ptr<Session>& session);
 
-        // 생성된 세션을 기반으로 하는 플레이어를 기본 Room에 입장시키는 함수
-        bool EnterDefaultRoom(std::shared_ptr<Session> session);
+        // 종료된 세션에 해당하는 플레이어를 소속 Room에서 퇴장시키는 함수
+        void LeaveRoom(SessionId sessionId);
 
-        // 종료된 세션을 기반으로 하는 플레이어를 기본 Room에서 퇴장시키는 함수
-        void LeaveDefaultRoom(SessionId sessionId);
+        // Room의 플레이어 수에 따라 대기열을 갱신하거나 빈 Room을 제거하는 함수
+        void RefreshRoom(const Room& room);
 
         // 세션이 수신한 플레이어 입력을 전달받는 함수
         void HandlePlayerInput(SessionId sessionId, const cna::network::PlayerInputPayload& input);
@@ -73,8 +75,8 @@ namespace cna::server
         // 서버 Tick 타이머 완료 시 호출되는 함수
         void HandleTick(const boost::system::error_code& error);
 
-        // 기본 Room의 게임 상태를 지정한 시간만큼 진행하는 함수
-        void TickDefaultRoom(float deltaSeconds);
+        // 현재 관리 중인 모든 Room의 게임 상태를 갱신하는 함수
+        void TickRooms(float deltaSeconds);
 
         // 네트워크 수신을 담당하는 비동기 Acceptor 객체
         Tcp::acceptor acceptor_;
@@ -94,8 +96,11 @@ namespace cna::server
         // 서버에서 사용할 Room 관리자 객체
         RoomManager roomManager_;
 
-        // 클라이언트를 배치할 Room의 기본 ID
-        cna::RoomId defaultRoomId_ = 0;
+        // 현재 서버 Tick에서 갱신할 Room의 ID 목록
+        std::vector<cna::RoomId> tickRoomIds_;
+
+        // Room의 게임 상태 스냅샷을 직렬화하기 위한 재사용 버퍼
+        std::vector<std::byte> snapshotPayload_;
 
         // 서버 종료 요청이 처리되었는지 나타내는 상태 값
         bool stopped_ = false;
