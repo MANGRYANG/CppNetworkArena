@@ -220,9 +220,6 @@ namespace
 
     std::optional<float> FindPlayerCollisionTimeDuringTick(const cna::server::PlayerState& firstPlayerState, const cna::server::PlayerState& secondPlayerState, const float deltaSeconds)
     {
-        // 한 Tick 내의 두 플레이어의 Dash 경계 수집
-        const MovementBoundaries boundaries = CollectPlayerMovementBoundaries(firstPlayerState, secondPlayerState, deltaSeconds);
-
         // Tick 시작 시점에서의 첫 번째 플레이어 위치
         float firstStartX = firstPlayerState.positionX;
         float firstStartY = firstPlayerState.positionY;
@@ -230,6 +227,25 @@ namespace
         // Tick 시작 시점에서의 두 번째 플레이어 위치
         float secondStartX = secondPlayerState.positionX;
         float secondStartY = secondPlayerState.positionY;
+
+        // Tick 시작 시점에서의 두 플레이어 상대 위치
+        const float relativeStartX = secondStartX - firstStartX;
+        const float relativeStartY = secondStartY - firstStartY;
+
+        // Tick 시작 시점에서의 두 플레이어 거리 제곱
+        const float distanceSquared = relativeStartX * relativeStartX + relativeStartY * relativeStartY;
+
+        // 해당 Tick 내 충돌이 가능한 최대 거리
+        const float maxCollisionDistance = (PlayerCollisionRadius + PlayerDashSpeed * deltaSeconds) * 2.0f;
+
+        // 최대 속력으로 접근하더라도 충돌할 수 없는 경우
+        if (distanceSquared > maxCollisionDistance * maxCollisionDistance)
+        {
+            return std::nullopt;
+        }
+        
+        // 한 Tick 내의 두 플레이어의 Dash 경계 수집
+        const MovementBoundaries boundaries = CollectPlayerMovementBoundaries(firstPlayerState, secondPlayerState, deltaSeconds);
 
         // Dash 경계로 구분한 모든 구간 순회
         for (std::size_t i = 0; i + 1 < boundaries.count; ++i)
