@@ -1,13 +1,14 @@
 {
-  "dependencies": [
-    "boost-asio",
-    "assimp",
-    {
-        "name": "imgui",
-        "features": [
-            "dx11-binding",
-            "win32-binding"
-        ]
-    }
-  ]
+    "dependencies": [
+        "boost-asio",
+        "assimp",
+        "benchmark",
+        {
+            "name": "imgui",
+            "features": [
+                "dx11-binding",
+                "win32-binding"
+            ]
+        }
+    ]
 }

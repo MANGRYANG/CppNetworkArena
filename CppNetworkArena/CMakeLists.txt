@@ -21,6 +21,9 @@ find_package(assimp CONFIG REQUIRED)
 # vcpkg가 설치한 Dear ImGui 패키지 탐색
 find_package(imgui CONFIG REQUIRED)
 
+# vcpkg가 설치한 Google Benchmark 패키지 탐색
+find_package(benchmark CONFIG REQUIRED)
+
 # ---------------------------------------------------------------------------------------------
 # Shared
 # ---------------------------------------------------------------------------------------------
@@ -267,3 +270,23 @@ if(WIN32)
         )
     endforeach()
 endif()
+
+# ---------------------------------------------------------------------------------------------
+# Benchmark
+# ---------------------------------------------------------------------------------------------
+
+# 충돌 검사 벤치마크 실행 파일 생성
+add_executable(CollisionBenchmark
+    benchmarks/collision_benchmark.cpp
+)
+
+# Google Benchmark 라이브러리 링크
+target_link_libraries(CollisionBenchmark
+    PRIVATE
+        benchmark::benchmark
+)
+
+# Visual Studio에서 Benchmarks 폴더로 분류
+set_target_properties(CollisionBenchmark
+    PROPERTIES FOLDER "Benchmarks"
+)
