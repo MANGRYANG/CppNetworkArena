@@ -2,7 +2,6 @@
     "dependencies": [
         "boost-asio",
         "assimp",
-        "benchmark",
         {
             "name": "imgui",
             "features": [
@@ -10,5 +9,13 @@
                 "win32-binding"
             ]
         }
-    ]
+    ],
+    "features": {
+        "benchmarks": {
+            "description": "Build collision benchmarks",
+            "dependencies": [
+                "benchmark"
+            ]
+        }
+    }
 }
