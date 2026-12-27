@@ -10,7 +10,7 @@ if(BUILD_BENCHMARKS)
 endif()
 
 # CMake 프로젝트 정의
-project(CppNetworkArena VERSION 1.1.0 LANGUAGES CXX)
+project(CppNetworkArena VERSION 1.1.1 LANGUAGES CXX)
 
 # 프로젝트 전체 C++ 컴파일 기준 설정
 set(CMAKE_CXX_STANDARD 20)                  # C++20 표준 사용
