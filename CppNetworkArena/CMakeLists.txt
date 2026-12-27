@@ -1,8 +1,16 @@
 ﻿# CMake 최소 버전 설정
 cmake_minimum_required (VERSION 3.20)
 
+# 벤치마크 빌드 여부 설정
+option(BUILD_BENCHMARKS "Build collision benchmarks" OFF)
+
+# 벤치마크 빌드 시 vcpkg 선택적 의존성 활성화
+if(BUILD_BENCHMARKS)
+    list(APPEND VCPKG_MANIFEST_FEATURES "benchmarks")
+endif()
+
 # CMake 프로젝트 정의
-project(CppNetworkArena VERSION 1.1.0 LANGUAGES CXX)
+project(CppNetworkArena VERSION 1.1.1 LANGUAGES CXX)
 
 # 프로젝트 전체 C++ 컴파일 기준 설정
 set(CMAKE_CXX_STANDARD 20)                  # C++20 표준 사용
@@ -266,4 +274,29 @@ if(WIN32)
             OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icons/${target}.ico"
         )
     endforeach()
+endif()
+
+# ---------------------------------------------------------------------------------------------
+# Benchmark
+# ---------------------------------------------------------------------------------------------
+
+if(BUILD_BENCHMARKS)
+    # vcpkg가 설치한 Google Benchmark 패키지 탐색
+    find_package(benchmark CONFIG REQUIRED)
+
+    # 충돌 검사 벤치마크 실행 파일 생성
+    add_executable(CollisionBenchmark
+        benchmarks/collision_benchmark.cpp
+    )
+
+    # Google Benchmark 라이브러리 링크
+    target_link_libraries(CollisionBenchmark
+        PRIVATE
+            benchmark::benchmark
+    )
+
+    # Visual Studio에서 Benchmarks 폴더로 분류
+    set_target_properties(CollisionBenchmark
+        PROPERTIES FOLDER "Benchmarks"
+    )
 endif()
